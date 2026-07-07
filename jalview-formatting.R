@@ -8,22 +8,36 @@ library(Biostrings)
 ptm <- read.csv("TMT_quantified_raw/TMT_quantified_joined_reduced.csv")
 master_map <- read.csv("aligned-fasta-files/MASTER_alignment_map.csv")
 
+# Remove stale exclusion file from a prior run, so an old failure list
+# doesn't linger if this run has no join failures
+if (file.exists("TMT_quantified_raw/ptm_EXCLUDED_join_mismatch.csv")) {
+  file.remove("TMT_quantified_raw/ptm_EXCLUDED_join_mismatch.csv")
+}
+
 # =========================
 # CALCULATE LINE_POS
-# line_pos = ungapped residue position within each named sequence (FASTA line)
-# resets to 1 at the start of each sequence, skipping gaps
-# this matches the cross-species alignment coordinate system
+# line_pos = ungapped residue position within each named sequence (FASTA line),
+# taken from AlnCol. Using AlnCol as the position handle (rather than an
+# ordinal recount) means that if a future alignment introduces new gaps,
+# the ungapped residue position itself does not shift.
+#
+# Join key: Sequence + MasterID + Residue + AlnCol (all four together).
+# ptm already carries its own AlnCol (inherited from the earlier master_map
+# join upstream). Requiring all four keys to match in one join means any
+# row where they disagree simply fails to match -- it is not silently
+# passed through, patched, or guessed at. Rows that fail to join are
+# excluded below, not carried forward.
 # =========================
 
-# Rebuild line_pos_map with Residue included
 line_pos_map <- master_map %>%
   filter(Residue != "-") %>%
-  select(MasterID, Sequence, Residue, line_pos = AlnCol)
+  select(MasterID, Sequence, Residue, AlnCol) %>%
+  mutate(line_pos = AlnCol)
 
 # Now test the join
 ptm %>%
   filter(!is.na(Modification)) %>%
-  left_join(line_pos_map, by = c("Sequence", "MasterID", "Residue")) %>%
+  left_join(line_pos_map, by = c("Sequence", "MasterID", "Residue", "AlnCol")) %>%
   summarise(
     total = n(),
     has_line_pos = sum(!is.na(line_pos)),
@@ -37,26 +51,31 @@ cat("PTM sequences covered by line_pos: ",
 
 # =========================
 # LOAD AND CLEAN PTM DATA
-# Join line_pos onto PTM data using MasterID
+# Join line_pos onto PTM data using Sequence + MasterID + Residue + AlnCol
 # =========================
 
 ptm_clean <- ptm %>%
   filter(!is.na(Modification)) %>%
-  left_join(line_pos_map, by = c("Sequence", "MasterID", "Residue")) %>%
+  left_join(line_pos_map, by = c("Sequence", "MasterID", "Residue", "AlnCol")) %>%
   mutate(fraction = case_when(
     Fraction.modified == "Cannot Determine"       ~ 0,
     Fraction.modified == "Only modified detected" ~ 1,
     TRUE ~ suppressWarnings(as.numeric(Fraction.modified))
   ))
 
-# Check any PTM sites that didn't get a line_pos
+# Check any PTM sites that didn't get a line_pos -- these failed the
+# Sequence/MasterID/Residue/AlnCol join and must be excluded, not guessed at
 missing_line_pos <- ptm_clean %>% filter(is.na(line_pos))
 if (nrow(missing_line_pos) > 0) {
-  message("WARNING: ", nrow(missing_line_pos), " PTM sites have no line_pos — check MasterID join")
+  message("WARNING: ", nrow(missing_line_pos),
+          " PTM sites failed Sequence/MasterID/Residue/AlnCol join -- EXCLUDING from output")
   print(missing_line_pos %>% select(Sequence, MasterID, Residue, Modification) %>% distinct())
+  write.csv(missing_line_pos, "TMT_quantified_raw/ptm_EXCLUDED_join_mismatch.csv", row.names = FALSE)
 } else {
-  message("All PTM sites successfully joined to line_pos")
+  message("All PTM sites successfully joined on Sequence/MasterID/Residue/AlnCol")
 }
+
+ptm_clean <- ptm_clean %>% filter(!is.na(line_pos))
 
 # =========================
 # SUMMARISE PTM SITES
@@ -92,16 +111,14 @@ message("PTM modification counts:")
 print(table(ptm_final$Modification))
 
 # =========================
-# HELPER FUNCTIONS
-# =========================
-
-# Map ungapped residue positions (line_pos) to aligned column positions
-map_positions <- function(aligned_seq) {
-  chars <- strsplit(as.character(aligned_seq), "")[[1]]
-  aln_pos <- which(chars != "-")
-  setNames(aln_pos, seq_along(aln_pos))
-}
-
+# NOTE ON POSITION NUMBERING
+# Jalview's features file format expects start/end as the sequence's own
+# ungapped residue numbering, NOT the alignment column position. Jalview
+# anchors features to the sequence itself and recalculates the correct
+# on-screen column from the current alignment's gap layout -- this is what
+# makes features robust across re-alignment. line_pos (derived from AlnCol)
+# already IS that ungapped residue number, so it can be written directly
+# into the features file with no column-position conversion step.
 # =========================
 # JALVIEW COLOR DEFINITIONS
 # Jalview format: <featureType>\t<RRGGBB> (no # prefix)
@@ -117,6 +134,7 @@ color_lines <- c(
 # PROCESS EACH ALIGNMENT
 # =========================
 
+unlink("jalview_features", recursive = TRUE)
 dir.create("jalview_features", showWarnings = FALSE)
 
 aln_files <- list.files("cross_species_alignments",
@@ -149,22 +167,26 @@ for (aln_file in aln_files) {
   
   message("Processing ", aln_name, " (", nrow(ptm_sub), " PTM sites)")
   
-  # Build position maps for each sequence in the alignment
-  # maps line_pos (ungapped residue number) → aligned column number
-  pos_maps <- lapply(setNames(seq_along(aln), names(aln)), function(i) {
-    map_positions(aln[[i]])
-  })
+  # Build the ungapped (residue-only) version of each sequence in this
+  # alignment. Jalview positions features using this same ungapped
+  # numbering, so line_pos can be checked directly against it -- no
+  # conversion to a gapped alignment-column number is needed or wanted.
+  ungapped_lookup <- setNames(
+    lapply(seq_along(aln), function(i) {
+      chars <- strsplit(as.character(aln[[i]]), "")[[1]]
+      paste(chars[chars != "-"], collapse = "")
+    }),
+    names(aln)
+  )
   
-  # Map line_pos to aligned column position
   ptm_mapped <- ptm_sub %>%
     rowwise() %>%
     mutate(
-      aln_pos = {
-        pmap <- pos_maps[[Sequence]]
-        if (!is.null(pmap) && line_pos <= length(pmap)) pmap[[line_pos]] else NA_integer_
-      }
+      ungapped_seq = ungapped_lookup[[Sequence]],
+      seq_length   = if (!is.null(ungapped_seq)) nchar(ungapped_seq) else NA_integer_
     ) %>%
-    filter(!is.na(aln_pos))
+    ungroup() %>%
+    filter(!is.na(seq_length), line_pos <= seq_length)
   
   if (nrow(ptm_mapped) == 0) {
     message("No mappable PTM positions for ", aln_name, " — skipping")
@@ -181,32 +203,51 @@ for (aln_file in aln_files) {
   
   # =========================
   # VALIDATE RESIDUE MATCHES
-  # Check that Residue from PTM data matches what is in the alignment
-  # at the mapped position — flags any remaining mismatches
+  # Check that Residue from PTM data matches what is actually at line_pos
+  # in this alignment's own (ungapped) sequence. Rows that fail this check
+  # are dropped before feature lines are built -- a mismatch here means
+  # line_pos does not point at the same residue in this particular
+  # alignment's FASTA, so writing it out would mislabel the wrong site.
   # =========================
   
   ptm_mapped <- ptm_mapped %>%
     rowwise() %>%
     mutate(
-      seq_chars     = list(strsplit(as.character(aln[[Sequence]]), "")[[1]]),
-      aln_residue   = seq_chars[[aln_pos]],
+      aln_residue   = substr(ungapped_seq, line_pos, line_pos),
       residue_match = (aln_residue == Residue)
     ) %>%
     ungroup() %>%
-    select(-seq_chars)
+    select(-ungapped_seq, -seq_length)
   
   mismatches <- ptm_mapped %>% filter(!residue_match)
   if (nrow(mismatches) > 0) {
-    message("  WARNING: ", nrow(mismatches), " residue mismatches found in ", aln_name)
-    print(mismatches %>% select(Sequence, line_pos, aln_pos, Residue, aln_residue, Modification))
+    message("  WARNING: ", nrow(mismatches), " residue mismatches found in ", aln_name,
+            " -- EXCLUDING from feature file")
+    print(mismatches %>% select(Sequence, line_pos, Residue, aln_residue, Modification))
     mismatch_file <- file.path("jalview_features", paste0(aln_name, "_MISMATCHES.csv"))
     write.csv(
-      mismatches %>% select(Sequence, line_pos, aln_pos, Residue, aln_residue, Modification, fraction),
+      mismatches %>% select(Sequence, line_pos, Residue, aln_residue, Modification, fraction),
       mismatch_file, row.names = FALSE
     )
     message("  Mismatches written to: ", mismatch_file)
   } else {
     message("  All residues validated OK")
+  }
+  
+  # Drop mismatches -- only validated rows go into the feature file
+  ptm_mapped <- ptm_mapped %>% filter(residue_match)
+  
+  if (nrow(ptm_mapped) == 0) {
+    message("  No validated PTM positions remain for ", aln_name, " — skipping feature file")
+    summary_rows[[length(summary_rows) + 1]] <- data.frame(
+      alignment        = aln_name,
+      status           = "PTM data found but none passed residue validation",
+      ptm_sites_found  = nrow(ptm_sub),
+      ptm_sites_mapped = 0,
+      feature_file     = NA_character_,
+      stringsAsFactors = FALSE
+    )
+    next
   }
   
   # =========================
@@ -215,8 +256,8 @@ for (aln_file in aln_files) {
   #   Col 1: description (tooltip — shows modification and residue)
   #   Col 2: sequence ID
   #   Col 3: sequence index (-1 = match by ID)
-  #   Col 4: start position (aligned column)
-  #   Col 5: end position (aligned column)
+  #   Col 4: start position (ungapped residue number in the sequence)
+  #   Col 5: end position (ungapped residue number in the sequence)
   #   Col 6: featureType (matches color header)
   #   Col 7: score (fraction modified, 0-1)
   # =========================
@@ -226,8 +267,8 @@ for (aln_file in aln_files) {
       paste0(row["Modification"], " (", row["Residue"], ")"),
       row["Sequence"],
       "-1",
-      trimws(row["aln_pos"]),
-      trimws(row["aln_pos"]),
+      trimws(row["line_pos"]),
+      trimws(row["line_pos"]),
       row["Modification"],
       format(round(as.numeric(row["fraction"]), 2), nsmall = 2),
       sep = "\t"
@@ -261,9 +302,10 @@ summary_table <- bind_rows(summary_rows)
 write.csv(summary_table, "jalview_features/alignment_summary.csv", row.names = FALSE)
 
 message("\nSummary:")
-message("  Written:                        ", sum(summary_table$status == "Written"))
-message("  No PTM data:                    ", sum(summary_table$status == "No PTM data"))
-message("  PTM found but not mappable:     ", sum(summary_table$status == "PTM data found but no positions mappable"))
-message("  Total alignments processed:     ", nrow(summary_table))
+message("  Written:                                  ", sum(summary_table$status == "Written"))
+message("  No PTM data:                              ", sum(summary_table$status == "No PTM data"))
+message("  PTM found but not mappable:               ", sum(summary_table$status == "PTM data found but no positions mappable"))
+message("  PTM found but none passed validation:     ", sum(summary_table$status == "PTM data found but none passed residue validation"))
+message("  Total alignments processed:               ", nrow(summary_table))
 message("\nSummary table written to jalview_features/alignment_summary.csv")
 message("\nDone!")

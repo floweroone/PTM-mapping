@@ -150,8 +150,8 @@ toughness_species <- c("Verrucosa arenata","Micrathena gracilis","Metepeira laby
                        "Argiope argentata","Argiope aurantia")
 
 em_species <- c("Verrucosa arenata","Micrathena gracilis","Metepeira labyrinthea",
-                "Neoscona crucifera","Micrathena sagittata","Neoscona oaxacensis",
-                "Larinioides cornutus","Araneus marmoreus","Argiope argentata",
+                "Neoscona crucifera","Micrathena sagittata","Larinioides cornutus",
+                "Neoscona oaxacensis","Araneus marmoreus","Argiope argentata",
                 "Argiope trifasciata","Argiope aurantia")
 
 extensibility_order <- unname(species_abbrev[extensibility_species])
@@ -267,9 +267,6 @@ for (g in names(split_seqs)) {
   }
 }
 
-# =========================
-# 8. PRETTY PRINT (VISUALIZATION ONLY)
-# =========================
 # =========================
 # 8. PRETTY PRINT (VISUALIZATION ONLY)
 # =========================

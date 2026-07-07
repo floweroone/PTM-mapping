@@ -1,0 +1,37 @@
+Phos	2AB0A0
+Hex	FF9937
+Both	FF3737
+
+Hex (T)	Aarg_AgSp1__FC511_tr_rm1_3	-1	26	26	Hex	1.00
+Hex (T)	Aarg_AgSp1__FC511_tr_rm1_3	-1	27	27	Hex	0.46
+Hex (T)	Aarg_AgSp1__FC511_tr_rm1_4	-1	22	22	Hex	0.00
+Hex (T)	Aarg_AgSp1__FC511_tr_rm1_4	-1	23	23	Hex	0.00
+Hex (S)	Aarg_AgSp1__FC511_tr_rm1_6	-1	17	17	Hex	1.00
+Hex (T)	Aarg_AgSp1__FC511_tr_rm1_6	-1	22	22	Hex	0.87
+Hex (T)	Aarg_AgSp1__FC511_tr_rm1_6	-1	23	23	Hex	0.99
+Hex (T)	Aarg_AgSp1__FC511_tr_rm1_6	-1	36	36	Hex	1.00
+Hex (T)	Aarg_AgSp1__FC511_tr_rm1_6	-1	39	39	Hex	1.00
+Hex (T)	Aarg_AgSp1__FC511_tr_rm1_6	-1	40	40	Hex	1.00
+Hex (T)	Aarg_AgSp1__FC511_tr_rm1_6	-1	42	42	Hex	0.00
+Hex (T)	Atri_AgSp1_genomic_tr_rm1_4	-1	22	22	Hex	0.00
+Hex (T)	Atri_AgSp1_genomic_tr_rm1_4	-1	23	23	Hex	0.00
+Hex (T)	Atri_AgSp1_genomic_tr_rm1_6	-1	22	22	Hex	1.00
+Hex (T)	Atri_AgSp1_genomic_tr_rm1_6	-1	23	23	Hex	1.00
+Hex (T)	Lcorn_51676_AgSp1.2Nfrag_tr_rm1_1	-1	27	27	Hex	1.00
+Hex (T)	Lcorn_51676_AgSp1.2Nfrag_tr_rm1_4	-1	34	34	Hex	1.00
+Hex (T)	Lcorn_51676_AgSp1.2Nfrag_tr_rm1_4	-1	40	40	Hex	1.00
+Hex (T)	Tclav_AgSp1A_GFY35289.1_tr_rm_3	-1	3	3	Hex	0.39
+Hex (T)	Tclav_AgSp1A_GFY35289.1_tr_rm_3	-1	4	4	Hex	0.70
+Hex (T)	Tclav_AgSp1A_GFY35289.1_tr_rm_3	-1	7	7	Hex	0.70
+Hex (T)	Tclav_AgSp1A_GFY35289.1_tr_rm_3	-1	9	9	Hex	0.70
+Hex (T)	Tclav_AgSp1A_GFY35289.1_tr_rm_3	-1	26	26	Hex	1.00
+Hex (T)	Tclav_AgSp1A_GFY35289.1_tr_rm_3	-1	27	27	Hex	1.00
+Hex (S)	Tclav_AgSp1A_GFY35289.1_tr_rm_3	-1	30	30	Hex	1.00
+Hex (T)	Tclav_AgSp1A_GFY35289.1_tr_rm_4	-1	22	22	Hex	0.00
+Hex (T)	Tclav_AgSp1A_GFY35289.1_tr_rm_4	-1	23	23	Hex	0.92
+Hex (T)	Varen_6869_AgSp1.1_tr_rm1_2	-1	4	4	Hex	1.00
+Hex (T)	Varen_6869_AgSp1.1_tr_rm1_4	-1	22	22	Hex	1.00
+Hex (T)	Varen_6869_AgSp1.1_tr_rm1_4	-1	23	23	Hex	1.00
+Both (S)	Aarg_AgSp1__FC511_tr_rm1_3	-1	30	30	Both	1.00
+Both (T)	Varen_6869_AgSp1.1_tr_rm1_1	-1	27	27	Both	1.00
+Both (S)	Varen_6869_AgSp1.1_tr_rm1_1	-1	30	30	Both	1.00

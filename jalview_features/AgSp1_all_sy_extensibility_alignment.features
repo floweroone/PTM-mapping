@@ -1,0 +1,16 @@
+Phos	2AB0A0
+Hex	FF9937
+Both	FF3737
+
+Hex (T)	Atri_AgSp1_genomic_sy	-1	688	688	Hex	1.00
+Phos (T)	Atri_AgSp1_genomic_sy	-1	699	699	Phos	0.00
+Hex (T)	Atri_AgSp1_genomic_sy	-1	704	704	Hex	1.00
+Phos (S)	Atri_AgSp1_genomic_sy	-1	719	719	Phos	0.00
+Hex (S)	Atri_AgSp1_genomic_sy	-1	727	727	Hex	0.00
+Phos (S)	Tclav_AgSp1A_GFY35289.1_sy	-1	653	653	Phos	0.88
+Phos (S)	Tclav_AgSp1A_GFY35289.1_sy	-1	657	657	Phos	0.88
+Phos (S)	Varen_6869_AgSp1.1_sy	-1	11	11	Phos	1.00
+Hex (T)	Varen_6869_AgSp1.1_sy	-1	249	249	Hex	1.00
+Hex (T)	Varen_6869_AgSp1.1_sy	-1	254	254	Hex	1.00
+Both (T)	Atri_AgSp1_genomic_sy	-1	725	725	Both	0.00
+Both (S)	Ncruc_58532and13532_AgSp1_sy	-1	596	596	Both	1.00
