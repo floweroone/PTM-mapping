@@ -11,7 +11,7 @@ library(tinytex)
 # =========================
 # 1. READ ALL FASTA FILES
 # =========================
-# One reader for both families; the folder sets the gene family
+#read AgSp1 and AgSp2 from same folder with different sub folder, can add or take away
 read_family <- function(folder, family) {
   files <- list.files(folder,
                       pattern = "\\.fasta$",
@@ -37,7 +37,7 @@ read_family <- function(folder, family) {
 
 sources <- list(
   read_family("aligned-fasta-files", "AgSp1"),
-  read_family("agsp2-fasta-files",   "AgSp2")   # <- change to your AgSp2 folder name
+  read_family("aligned-fasta-files",   "AgSp2")   #change this depending on what Hallie names the AgSp2 folder
 )
 all_seqs <- do.call(c, lapply(sources, `[[`, "seqs"))
 
@@ -66,7 +66,7 @@ df$gene_class <- case_when(
   str_detect(df$gene_raw, "AgSp2") ~ df$gene_raw,
   TRUE ~ "other"
 )
-trinity <- str_detect(df$name, "TRINITY")
+trinity <- str_detect(df$name, "TRINITY") #trinity seqs are identified by their original folder
 df$gene_class[trinity] <- df$gene_family[trinity]
 
 # Label must be a whole token: preceded by "_" (or start) and followed by "_" (or end)
@@ -103,9 +103,9 @@ df$repeat_num <- str_extract(df$name, "[0-9]+$")
 df$repeat_num <- as.integer(df$repeat_num)
 df$repeat_num[is.na(df$repeat_num)] <- 1
 
-# =========================
-# 4. DEFINE ALIGNMENT GROUPS -- AgSp1_all ONLY
-# =========================
+# ==============================================
+# 4. DEFINE ALIGNMENT GROUPS FOR AgSp1 and AgSp2
+# ==============================================
 df$rm_group <- case_when(
   df$rm_letter == "a" ~ paste0("rm", df$rm_module),
   TRUE ~ paste0("rm", df$rm_module, df$rm_letter)
@@ -126,7 +126,7 @@ df$group_all[df$group_all %in% c("AgSp1_all_tr_rm2", "AgSp1_all_tr_rm3", "AgSp1_
 
 df$group_all_combined <- case_when(
   str_detect(df$type, "tr")      ~ paste0(prefix, "_tr_combined"),
-  str_detect(df$type, "glycine") ~ paste0(prefix, "_glycine"),
+  str_detect(df$type, "glycine") ~ paste0(prefix, "_glycine"), #make sure gly/ser sequences always have rm label
   str_detect(df$type, "serine")  ~ paste0(prefix, "_serine"),
   TRUE ~ NA_character_
 )
@@ -141,25 +141,24 @@ split_seqs <- split_seqs[!duplicated(names(split_seqs))]
 # 5. ORDERING SCHEMES
 # =========================
 
-# Existing phylogenetic order (abbreviations as used in your file names)
+# Existing phylogenetic order from tree provided by Hallie (abbreviations as used in file names)
 phylo_order <- c("Amarm", "Lcorn", "No", "Ncruc", "Mlaby", "Mhut",
                  "Aarg", "Atri", "Msag", "Mg", "Varen")
-# "Nc" and "Ncruc" are the same species (Neoscona crucifera) -- normalize to one abbreviation
+# "Nc" and "Ncruc" are the same species (Neoscona crucifera) 
 df$species[df$species == "Nc"] <- "Ncruc"
 
-# --- Species name -> abbreviation mapping ---
-# NOTE: please verify these, especially the ones not in your original phylo_order.
+# Species name for all aligned sequences
 species_abbrev <- c(
   "Neoscona oaxacensis"     = "No",
   "Metepeira labyrinthea"   = "Mlaby",
   "Micrathena gracilis"     = "Mg",
   "Micrathena sagittata"    = "Msag",
-  "Leucauge venusta"        = "Lven",     # <- please confirm abbreviation
+  "Leucauge venusta"        = "Lven",     
   "Verrucosa arenata"       = "Varen",
   "Argiope argentata"       = "Aarg",
   "Neoscona crucifera"      = "Ncruc",
-  "Araneus pegnia"          = "Apeg",     # <- please confirm abbreviation
-  "Argiope aurantia"        = "Aaur",     # <- please confirm abbreviation
+  "Araneus pegnia"          = "Apeg",     
+  "Argiope aurantia"        = "Aaur",     
   "Larinioides cornutus"    = "Lcorn",
   "Tetragnatha elongata"    = "Telong",
   "Araneus marmoreus"       = "Amarm",
@@ -167,7 +166,8 @@ species_abbrev <- c(
   "Argiope trifasciata"     = "Atri"
 )
 
-# Property tables, in rank order (top = highest rank)
+# Property tables, in rank order (first = highest rank)
+#this can be added to depending on which alignments want to be created
 extensibility_species <- c("Neoscona oaxacensis","Metepeira labyrinthea","Micrathena gracilis",
                            "Micrathena sagittata","Leucauge venusta","Verrucosa arenata",
                            "Argiope argentata","Neoscona crucifera","Araneus pegnia",
@@ -188,16 +188,14 @@ extensibility_order <- unname(species_abbrev[extensibility_species])
 toughness_order     <- unname(species_abbrev[toughness_species])
 em_order            <- unname(species_abbrev[em_species])
 
-# Helper: order sequence names by a given species-priority vector
+# order sequence names in accordance to rank table for each property
 order_by_species_priority <- function(seq_df, priority_vec) {
   order(match(seq_df$species, priority_vec), seq_df$rm_module, seq_df$repeat_num)
 }
 
-# Helper: order by sequence similarity via hierarchical clustering on the alignment itself
-# Gap-aware similarity ordering: compares only positions where BOTH sequences
-# have a real residue (excludes columns where either sequence has a gap).
-# Pairs with zero overlapping positions are flagged and reported, but still
-# assigned a distance of 1 (maximally dissimilar) so clustering can proceed.
+# order by sequence similarity via hierarchical clustering on the alignment itself
+# Gap-aware similarity ordering: compares only positions where BOTH sequences have a real residue (excludes columns where either sequence has a gap).
+# Pairs with zero overlapping positions are flagged and reported, but still assigned a distance of 1 (maximally dissimilar) so clustering can proceed.
 order_by_similarity <- function(aln_set, group_label = NULL) {
   n <- length(aln_set)
   if (n < 3) return(seq_len(n))
@@ -252,6 +250,7 @@ dir.create("msa_prettyprints_ordered", showWarnings = FALSE)
 # =========================
 # 7. CROSS-SPECIES ALIGNMENT LOOP
 # =========================
+# run this separately, as it takes a very long time to completely run. make sure there are no errors in previous chunks.
 for (g in names(split_seqs)) {
   
   region_seqs <- split_seqs[[g]]
@@ -276,7 +275,7 @@ for (g in names(split_seqs)) {
           file = file.path("cross_species_alignments",
                            paste0(safe_name, "_alignment.rds")))
   
-  # ---- 5 ordered FASTA outputs ----
+  # ordered FASTA outputs, can comment out any that are not needed
   orderings <- list(
     phylo         = order_by_species_priority(seq_df, phylo_order),
     extensibility = order_by_species_priority(seq_df, extensibility_order),
@@ -298,13 +297,16 @@ for (g in names(split_seqs)) {
 }
 
 # =========================
-# 8. PRETTY PRINT (VISUALIZATION ONLY)
+# 8. PRETTY PRINT (OPTIONAL)
+
 # =========================
+#this code block is not needed for jalview but calls back to the original cross species alignment
+
 rds_files <- list.files("cross_species_alignments",
                         pattern = "\\.rds$",
                         full.names = TRUE)
 
-# Raised the ceiling -- large alignments are still worth trying to render
+# this is for large alignments like rm
 MAX_SEQS_FOR_PRETTYPRINT <- 200
 
 skipped_groups <- data.frame(
