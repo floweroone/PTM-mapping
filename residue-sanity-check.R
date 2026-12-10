@@ -1,3 +1,5 @@
+# This was created when we realized PTMs were getting mapped onto the wrong amino acid
+
 library(dplyr)
 library(Biostrings)
 
@@ -7,11 +9,9 @@ library(Biostrings)
 # a biologically valid residue for that modification type:
 #   - Phos (phosphorylation): only valid on S, T, or Y
 #   - Hex  (glycosylation):   only valid on S or T
-#   - Both:                   only valid on S or T (since Hex requires S/T)
+#   - Both:                   only valid on S or T
 #
-# This reads the .features files directly off disk (not from the R
-# environment), so it reflects exactly what's currently written out --
-# the same thing Jalview would load.
+# This reads the .features files directly 
 # =========================
 
 valid_residues <- list(

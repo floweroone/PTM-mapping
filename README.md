@@ -19,14 +19,23 @@ This code will take a long time to run, so look through each section to see what
 
 **Note:** it is EXTREMELY IMPORTANT to correct any errors that the script identifies. I would not personally work past chunk 4 as long as errors are coming up. This will save a lot of time as the end half of the script is computationally intensive
 
+THEN, 
+- AgSp1 and AgSp2: 
+
+Use this code to map all the PTMs onto the MASTER-MAP alignment
+
 ## Step 2: format cross species alignments to be compatible with jalview:
 
 This is compatible with both AgSp1 and AgSp2 as it reads everything within the folders it searches (alignment)
+
+Make sure to complete all of step 1 before moving on to this, as we will need the major .csv files created from `cross-species-agsp1-agsp2.R` and `PTM-alignment.R`
 
 Use `jalview-formatting.R` to convert % identified of PTM to feature data compatible with Jalview software
 
 - you should be able to run the full script after getting the cross species alignments and create a folder called `jalview-formatting` that included all the `.features` files
 - since all misalignment errors should be identified in the earlier script, this one does not check for misalignment errors.
+
+residue-sanity-check.R: use this to make sure that the .features files created all correspond with the correct amino acid. we ran into problems the first few times with shifting
 
 ## Step 3: Build alignments with annotations in Jalview (not in R)
 

@@ -21,7 +21,7 @@ process_alignment <- function(alignment_file) {
   seq_names[is_num] <- paste0("Aa_AgSp1_rm1_", seq_names[is_num])
   names(aa_aln) <- seq_names
   
-  # Strip annotation tags like [BR1], [NA2] and replace ? with X
+  # Strip annotation tags like [BR1], [NA2] (which were found earlier) and replace ? with X
   aa_aln <- Biostrings::AAStringSet(gsub("\\[[^\\]]*\\]", "", as.character(aa_aln)))
   aa_aln <- Biostrings::AAStringSet(gsub("\\?", "X", as.character(aa_aln)))
   names(aa_aln) <- seq_names
