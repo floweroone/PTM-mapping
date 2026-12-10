@@ -1,32 +1,32 @@
+#=====================================
+# PACKAGES NEEDED (already installed)
+#=====================================
 library(dplyr)
 library(Biostrings)
 
 # =========================
 # LOAD AND CLEAN PTM DATA
 # =========================
-
 ptm <- read.csv("TMT_quantified_raw/TMT_quantified_joined_reduced.csv")
 master_map <- read.csv("aligned-fasta-files/MASTER_alignment_map.csv")
 
-# Remove stale exclusion file from a prior run, so an old failure list
-# doesn't linger if this run has no join failures
-if (file.exists("TMT_quantified_raw/ptm_EXCLUDED_join_mismatch.csv")) {
-  file.remove("TMT_quantified_raw/ptm_EXCLUDED_join_mismatch.csv")
-}
+# OPTIONAL: remove stale exclusion file from a prior run, so an old failure list doesn't linger 
+#if (file.exists("TMT_quantified_raw/ptm_EXCLUDED_join_mismatch.csv")) {
+#  file.remove("TMT_quantified_raw/ptm_EXCLUDED_join_mismatch.csv")
+#}
 
 # =========================
 # CALCULATE LINE_POS
-# line_pos = ungapped residue position within each named sequence (FASTA line),
-# taken from AlnCol. Using AlnCol as the position handle (rather than an
-# ordinal recount) means that if a future alignment introduces new gaps,
-# the ungapped residue position itself does not shift.
+# line_pos = ungapped residue position within each named sequence (FASTA line), taken from AlnCol. 
+#
+# Using AlnCol as the position handle (rather than an ordinal recount) means that if a future alignment introduces new gaps, the ungapped residue position itself does not shift.
 #
 # Join key: Sequence + MasterID + Residue + AlnCol (all four together).
-# ptm already carries its own AlnCol (inherited from the earlier master_map
-# join upstream). Requiring all four keys to match in one join means any
-# row where they disagree simply fails to match -- it is not silently
-# passed through, patched, or guessed at. Rows that fail to join are
-# excluded below, not carried forward.
+#
+# ptm already carries its own AlnCol (inherited from the earlier master_map join upstream). 
+# Requiring all four keys to match in one join means any row where they disagree will fail
+#
+# Rows that fail to join are excluded below, not carried forward.
 # =========================
 
 line_pos_map <- master_map %>%
@@ -63,8 +63,8 @@ ptm_clean <- ptm %>%
     TRUE ~ suppressWarnings(as.numeric(Fraction.modified))
   ))
 
-# Check any PTM sites that didn't get a line_pos -- these failed the
-# Sequence/MasterID/Residue/AlnCol join and must be excluded, not guessed at
+# Check any PTM sites that didn't get a line_pos (failed the Sequence/MasterID/Residue/AlnCol join)
+# this will print a csv of all failed residues, which can be directly referenced and corrected
 missing_line_pos <- ptm_clean %>% filter(is.na(line_pos))
 if (nrow(missing_line_pos) > 0) {
   message("WARNING: ", nrow(missing_line_pos),
@@ -77,19 +77,19 @@ if (nrow(missing_line_pos) > 0) {
 
 ptm_clean <- ptm_clean %>% filter(!is.na(line_pos))
 
-# =========================
+# =============================
 # SUMMARISE PTM SITES
-# group by Sequence + line_pos (not AlnCol)
-# =========================
+# group by Sequence + line_pos
+# =============================
 
-# Single modification positions
+# Single modification positions (phos/hex)
 single_positions <- ptm_clean %>%
   group_by(Sequence, line_pos) %>%
   filter(n_distinct(Modification) == 1) %>%
   summarise(
-    Modification = first(Modification),
+    Modification = dplyr::first(Modification),
     fraction     = max(fraction),
-    Residue      = first(Residue),
+    Residue      = dplyr::first(Residue),
     .groups = "drop"
   )
 
@@ -99,7 +99,7 @@ both_positions <- ptm_clean %>%
   filter(n_distinct(Modification) > 1) %>%
   summarise(
     fraction = max(fraction),
-    Residue  = first(Residue),
+    Residue      = dplyr::first(Residue),
     .groups = "drop"
   ) %>%
   mutate(Modification = "Both")
@@ -112,22 +112,18 @@ print(table(ptm_final$Modification))
 
 # =========================
 # NOTE ON POSITION NUMBERING
-# Jalview's features file format expects start/end as the sequence's own
-# ungapped residue numbering, NOT the alignment column position. Jalview
-# anchors features to the sequence itself and recalculates the correct
-# on-screen column from the current alignment's gap layout -- this is what
-# makes features robust across re-alignment. line_pos (derived from AlnCol)
-# already IS that ungapped residue number, so it can be written directly
-# into the features file with no column-position conversion step.
+# Jalview's features file format expects start/end as the sequence's own ungapped residue numbering, NOT the alignment column position. 
+# Jalview anchors features to the sequence itself and recalculates the correct  on-screen column from the current alignment's gap layout 
+# line_pos (derived from AlnCol) is that ungapped residue number, and can be writteninto the features file with no column-position conversion step.
 # =========================
 # JALVIEW COLOR DEFINITIONS
-# Jalview format: <featureType>\t<RRGGBB> (no # prefix)
+# Jalview format: <featureType>\t<RRGGBB>
 # =========================
 
 color_lines <- c(
-  paste("Phos", "2AB0A0", sep = "\t"),   # teal
-  paste("Hex",  "FF9937", sep = "\t"),   # orange
-  paste("Both", "FF3737", sep = "\t")    # red
+  paste("Phos", "score|d4efec|2ab0a0|absolute|0|1", sep = "\t"),   # pale teal   -> teal
+  paste("Hex",  "score|ffebd7|ff9937|absolute|0|1", sep = "\t"),   # pale orange -> orange
+  paste("Both", "score|ffd7d7|ff3737|absolute|0|1", sep = "\t")   # pale red    -> red
 )
 
 # =========================
@@ -169,8 +165,7 @@ for (aln_file in aln_files) {
   
   # Build the ungapped (residue-only) version of each sequence in this
   # alignment. Jalview positions features using this same ungapped
-  # numbering, so line_pos can be checked directly against it -- no
-  # conversion to a gapped alignment-column number is needed or wanted.
+  # numbering, so line_pos can be checked directly against it
   ungapped_lookup <- setNames(
     lapply(seq_along(aln), function(i) {
       chars <- strsplit(as.character(aln[[i]]), "")[[1]]
@@ -205,9 +200,7 @@ for (aln_file in aln_files) {
   # VALIDATE RESIDUE MATCHES
   # Check that Residue from PTM data matches what is actually at line_pos
   # in this alignment's own (ungapped) sequence. Rows that fail this check
-  # are dropped before feature lines are built -- a mismatch here means
-  # line_pos does not point at the same residue in this particular
-  # alignment's FASTA, so writing it out would mislabel the wrong site.
+  # are dropped before feature lines are built
   # =========================
   
   ptm_mapped <- ptm_mapped %>%
@@ -250,6 +243,8 @@ for (aln_file in aln_files) {
     next
   }
   
+  # IT IS EXTREMELY IMPORTANT THAT THESE FILES ARE CORRECTED BEFORE MAPPED IN JALVIEW!!!!!!!
+  
   # =========================
   # BUILD FEATURE LINES
   # Jalview features file format (tab-delimited):
@@ -259,7 +254,7 @@ for (aln_file in aln_files) {
   #   Col 4: start position (ungapped residue number in the sequence)
   #   Col 5: end position (ungapped residue number in the sequence)
   #   Col 6: featureType (matches color header)
-  #   Col 7: score (fraction modified, 0-1)
+  #   Col 7: score for gradient (fraction modified, 0-1)
   # =========================
   
   feature_lines <- apply(ptm_mapped, 1, function(row) {

@@ -1,14 +1,35 @@
 # PTM-mapping
-Repository for PTM code 
+
+Repository for PTM code
 
 This R script does three main things: sets up sequence alignment processing, builds a master alignment map, and loads TMT proteomics data.
-1. Setup & Alignment Exploration (top section)
-Installs and loads two Bioconductor packages — Biostrings (for biological sequence handling) and msa (multiple sequence alignment). It then reads in a single amino acid alignment file and does basic sanity checks: are all sequences the same width? What does the first sequence look like? It also converts the alignment into a matrix and a flat dataframe where every row is one residue at one alignment column for one sequence.
-2. The Two Core Functions
-process_alignment(file) takes a single .aln-fasta file and:
-* Reads the amino acid sequences
-* Renames any purely numeric sequence names (a quirk-fix for a specific species, Aa_AgSp1)
-* Converts the alignment to a matrix, then to a long-format dataframe with columns for sequence name, alignment column position, and the residue (amino acid or gap) at that position
-build_master_from_folder(folder) loops over all .aln-fasta files in a folder, runs process_alignment on each, stacks all the results into one giant master dataframe, assigns a unique integer MasterID to every non-gap residue across all files, and saves the result as a CSV. This is the main workhorse — it turns a folder full of alignment files into a single unified map of every residue.
-3. TMT Proteomics Data Loading
-Reads tab-delimited .txt files from two folders — TMT_modifications_raw and TMT_quantified_raw — into one combined dataframe, skipping any malformed files. It then splits that combined data back into two separate dataframes: one for peptide modifications data and one for quantification data.
+
+## Step 1: Build a cross-species alignment:
+
+- AgSp1 ONLY: Use `updates-cross-species-code.R`
+- AgSp1 and AgSp2: Use `cross-species-agsp1-agsp2.R`
+
+This code will take a long time to run, so look through each section to see what you would want to run before sourcing the whole script.
+
+- **1-4:** basic setup for the alignments. I would run this in one section at a time when using new alignment data to manage any errors that may occur, but after, feel free to run this as one chunk
+- **5:** this details all the ordering schemes that will be used for alingments. this is the most editable part of the pipeline, feel free to add/subtract species, change alignment orders, or add new ordering formats
+- **6:** this creates an ouput directory for all the
+- **7:** this will create the cross species alignment fasta files for each category, in accordance to each ordering scheme outlined earlier
+- **(Optional) 8:** msapretty print is an easy way to visualize all the alingments without using jalview. this is extremely helpful for checking the alingment work before going over to formatting for jalview. this should only be run when making final visual checks for necessary corrections to alingments.
+
+**Note:** it is EXTREMELY IMPORTANT to correct any errors that the script identifies. I would not personally work past chunk 4 as long as errors are coming up. This will save a lot of time as the end half of the script is computationally intensive
+
+## Step 2: format cross species alignments to be compatible with jalview:
+
+This is compatible with both AgSp1 and AgSp2 as it reads everything within the folders it searches (alignment)
+
+Use `jalview-formatting.R` to convert % identified of PTM to feature data compatible with Jalview software
+
+- you should be able to run the full script after getting the cross species alignments and create a folder called `jalview-formatting` that included all the `.features` files
+- since all misalignment errors should be identified in the earlier script, this one does not check for misalignment errors.
+
+## Step 3: Build alignments with annotations in Jalview (not in R)
+
+Load in individual fasta files into jalview, and then load in the features file by going within the fasta file window and searching for the corresponding `.featues` file (file>load annotations/features)
+
+PTMs will become populated in their assigned color and gradient as long as they pass previous checks within the original script

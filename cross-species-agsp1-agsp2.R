@@ -2,16 +2,29 @@
 # =========================
 # PACKAGES
 # =========================
+
+#when using the script for the first time, make sure to install all necessary packages
+# install.packages("stringr")
+# install.packages("dplyr")
+# install.packages("BiocManager")          
+# BiocManager::install("Biostrings")       
+# BiocManager::install("msa")              
+
+# Optional: only needed for section 8 (PDF pretty-prints)
+# install.packages("tinytex")
+# tinytex::install_tinytex()
+
+#install.packages() if havent used these packages before
 library(Biostrings)
 library(msa)
 library(stringr)
 library(dplyr)
-library(tinytex)
 
 # =========================
 # 1. READ ALL FASTA FILES
 # =========================
 #read AgSp1 and AgSp2 from same folder with different sub folder, can add or take away
+
 read_family <- function(folder, family) {
   files <- list.files(folder,
                       pattern = "\\.fasta$",
@@ -59,6 +72,7 @@ if (nrow(dup_table) > 0) {
 df$species <- str_extract(df$name, "^[^_]+")
 df$gene_raw <- str_extract(df$name, "AgSp[12]\\.?[0-9]*")
 
+#this part can cause some rpoblems if we have weird names like AgSp2.21, so make sure all names are compatible with this
 df$gene_class <- case_when(
   str_detect(df$gene_raw, "AgSp1\\.1") ~ "AgSp1.1",
   str_detect(df$gene_raw, "AgSp1\\.2") ~ "AgSp1.2",
@@ -298,7 +312,6 @@ for (g in names(split_seqs)) {
 
 # =========================
 # 8. PRETTY PRINT (OPTIONAL)
-
 # =========================
 #this code block is not needed for jalview but calls back to the original cross species alignment
 

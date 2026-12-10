@@ -114,7 +114,7 @@ split_seqs <- split_seqs[!duplicated(names(split_seqs))]
 # Existing phylogenetic order (abbreviations as used in your file names)
 phylo_order <- c("Amarm", "Lcorn", "No", "Ncruc", "Mlaby", "Mhut",
                  "Aarg", "Atri", "Msag", "Mg", "Varen")
-# "Nc" and "Ncruc" are the same species (Neoscona crucifera) -- normalize to one abbreviation
+# "Nc" and "Ncruc" are the same species (Neoscona crucifera) 
 df$species[df$species == "Nc"] <- "Ncruc"
 
 # --- Species name -> abbreviation mapping ---
@@ -124,12 +124,12 @@ species_abbrev <- c(
   "Metepeira labyrinthea"   = "Mlaby",
   "Micrathena gracilis"     = "Mg",
   "Micrathena sagittata"    = "Msag",
-  "Leucauge venusta"        = "Lven",     # <- please confirm abbreviation
+  "Leucauge venusta"        = "Lven",     
   "Verrucosa arenata"       = "Varen",
   "Argiope argentata"       = "Aarg",
   "Neoscona crucifera"      = "Ncruc",
-  "Araneus pegnia"          = "Apeg",     # <- please confirm abbreviation
-  "Argiope aurantia"        = "Aaur",     # <- please confirm abbreviation
+  "Araneus pegnia"          = "Apeg",     
+  "Argiope aurantia"        = "Aaur",     
   "Larinioides cornutus"    = "Lcorn",
   "Tetragnatha elongata"    = "Telong",
   "Araneus marmoreus"       = "Amarm",
