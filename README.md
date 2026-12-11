@@ -42,7 +42,7 @@ Use `jalview-formatting.R` to convert % identified of PTM to feature data compat
 - you should be able to run the full script after getting the cross species alignments and create a folder called `jalview-formatting` that included all the `.features` files
 - since all misalignment errors should be identified in the earlier script, this one does not check for misalignment errors.
 
-residue-sanity-check.R: use this to make sure that the .features files created all correspond with the correct amino acid. we ran into problems the first few times with shifting
+`residue-sanity-check.R`: use this to make sure that the .features files created all correspond with the correct amino acid. we ran into problems the first few times with shifting
 
 ## Step 3: Build alignments with annotations in Jalview (not in R)
 
