@@ -14,7 +14,7 @@
 # install.packages("tinytex")
 # tinytex::install_tinytex()
 
-#install.packages() if havent used these packages before
+#install.packages() if haven't used these packages before
 library(Biostrings)
 library(msa)
 library(stringr)

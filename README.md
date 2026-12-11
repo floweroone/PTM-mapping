@@ -20,9 +20,16 @@ This code will take a long time to run, so look through each section to see what
 **Note:** it is EXTREMELY IMPORTANT to correct any errors that the script identifies. I would not personally work past chunk 4 as long as errors are coming up. This will save a lot of time as the end half of the script is computationally intensive
 
 THEN, 
-- AgSp1 and AgSp2: 
+- AgSp1 and AgSp2: `PTM-alignment.R`
 
 Use this code to map all the PTMs onto the MASTER-MAP alignment
+
+`Sequence`: Sequence name from FASTA line name
+`SeqIndex`: Number of FASTA sequence (line 1, 2, 3...)
+`AlnLength`: total length of ungapped sequence, good to check against sequence length of DELMOD files
+`Residue`: The animo acid or gap
+`AlnCol`: Residue count within each FASTA sequence (restarts at 1 with each new FASTA line)
+`MasterID`: Residue count within the entire protein sequence (needed to match up TMT data)
 
 ## Step 2: format cross species alignments to be compatible with jalview:
 

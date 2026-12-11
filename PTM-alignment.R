@@ -22,6 +22,7 @@ process_alignment <- function(alignment_file) {
   names(aa_aln) <- seq_names
   
   # Strip annotation tags like [BR1], [NA2] (which were found earlier) and replace ? with X
+  # This caused many errors in the first rounds, as commentor names were left in
   aa_aln <- Biostrings::AAStringSet(gsub("\\[[^\\]]*\\]", "", as.character(aa_aln)))
   aa_aln <- Biostrings::AAStringSet(gsub("\\?", "X", as.character(aa_aln)))
   names(aa_aln) <- seq_names
@@ -64,6 +65,7 @@ process_alignment <- function(alignment_file) {
 # THIS MUST BE DEFINED BEFORE build_master_from_folder() IS CALLED.
 strip_to_agsp <- function(x) {
   # Normalize: insert missing underscore before Cfrag/Nfrag (e.g. "AgSp1.1Cfrag" -> "AgSp1.1_Cfrag")
+  #this also presented issues in the first run, and can be added to if there are other labels that cause issues
   x <- gsub("([0-9])(Cfrag|Nfrag|frag)", "\\1_\\2", x, perl = TRUE)
   
   # ANY name containing a TRINITY_DN#####_c#_g# pattern collapses to just that bare ID,
@@ -130,7 +132,7 @@ build_master_from_folder <- function(folder = "aligned-fasta-files",
   master_map$JoinKey <- strip_to_agsp(as.character(master_map$GeneID))
   
   # MasterID = ungapped position pooled across ALL fragments of the same gene (JoinKey),
-  # counted continuously in file order — NOT reset per individual Sequence/fragment.
+  # counted continuously in file order — NOT reset per individual sequence/fragment.
   master_map$MasterID <- NA_integer_
   master_map$JoinFileKey <- paste(master_map$JoinKey, master_map$File, sep = "||")
   master_map <- do.call(rbind, lapply(split(master_map, master_map$JoinFileKey, drop = TRUE), function(df) {
