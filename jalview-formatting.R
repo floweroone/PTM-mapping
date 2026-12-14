@@ -10,6 +10,8 @@ library(Biostrings)
 fam <- "AgSp1"
 # fam <- "AgSp2"
 
+out_dir <- paste0("jalview_features_", fam)
+
 ptm        <- read.csv(file.path("TMT_quantified_raw", paste0(fam, "_TMT_quantified_joined_reduced.csv")))
 master_map <- read.csv(file.path("aligned-fasta-files", fam, paste0(fam, "_MASTER_alignment_map.csv")))
 

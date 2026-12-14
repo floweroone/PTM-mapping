@@ -3,7 +3,7 @@
 library(dplyr)
 library(Biostrings)
 
-# =========================
+# =========================================================================
 # GLOBAL SANITY CHECK
 # Confirms every feature written into jalview_features/*.features lands on
 # a biologically valid residue for that modification type:
@@ -12,7 +12,7 @@ library(Biostrings)
 #   - Both:                   only valid on S or T
 #
 # This reads the .features files directly 
-# =========================
+# ========================================================================
 
 valid_residues <- list(
   Phos = c("S", "T", "Y"),

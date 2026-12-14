@@ -227,10 +227,17 @@ write.csv(TMT_quantified_joined_reduced,
 # 8. Quality Control 
 # ==================
 
-unmatched <- TMT_quantified %>%
+other_labels <- c(setdiff(c("AgSp1", "AgSp2"), fam), "AgSp3", "Flag1a", "MiSp", "Sp5803", "Sp8175")
+is_other <- grepl(paste0("(", paste(other_labels, collapse = "|"), ")(\\.|_|$)"),
+                  TMT_quantified$Gene, ignore.case = TRUE)
+TMT_qc <- TMT_quantified[!is_other, ]
+message("QC: excluded ", sum(is_other), " TMT rows labelled as other families")
+
+unmatched <- TMT_qc %>%
   anti_join(master_map_residues, by = c("JoinKey" = "JoinKey", "Number" = "MasterID", "Amino Acid" = "Residue"))
 nrow(unmatched)
 unique(unmatched$Gene)
+write.csv(unmatched, paste0(fam, "_unmatched_TMT.csv"), row.names = FALSE)
 
 letter_mismatches <- TMT_quantified %>%
   inner_join(master_map_residues, by = c("JoinKey" = "JoinKey", "Number" = "MasterID")) %>%
