@@ -7,8 +7,11 @@ library(Biostrings)
 # =========================
 # LOAD AND CLEAN PTM DATA
 # =========================
-ptm <- read.csv("TMT_quantified_raw/TMT_quantified_joined_reduced.csv")
-master_map <- read.csv("aligned-fasta-files/MASTER_alignment_map.csv")
+fam <- "AgSp1"
+# fam <- "AgSp2"
+
+ptm        <- read.csv(file.path("TMT_quantified_raw", paste0(fam, "_TMT_quantified_joined_reduced.csv")))
+master_map <- read.csv(file.path("aligned-fasta-files", fam, paste0(fam, "_MASTER_alignment_map.csv")))
 
 # OPTIONAL: remove stale exclusion file from a prior run, so an old failure list doesn't linger 
 #if (file.exists("TMT_quantified_raw/ptm_EXCLUDED_join_mismatch.csv")) {
@@ -166,7 +169,9 @@ for (aln_file in aln_files) {
   # Build the ungapped (residue-only) version of each sequence in this
   # alignment. Jalview positions features using this same ungapped
   # numbering, so line_pos can be checked directly against it
-  ungapped_lookup <- setNames(
+  aln <- as(aln, "AAStringSet")
+  
+   ungapped_lookup <- setNames(
     lapply(seq_along(aln), function(i) {
       chars <- strsplit(as.character(aln[[i]]), "")[[1]]
       paste(chars[chars != "-"], collapse = "")

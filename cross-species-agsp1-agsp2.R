@@ -49,8 +49,8 @@ read_family <- function(folder, family) {
 }
 
 sources <- list(
-  read_family("aligned-fasta-files", "AgSp1"),
-  read_family("aligned-fasta-files",   "AgSp2")   #change this depending on what Hallie names the AgSp2 folder
+  read_family("aligned-fasta-files/AgSp1", "AgSp1")
+#  read_family("aligned-fasta-files/AgSp2",   "AgSp2")   #change this depending on what Hallie names the AgSp2 folder
 )
 all_seqs <- do.call(c, lapply(sources, `[[`, "seqs"))
 
@@ -80,6 +80,7 @@ df$gene_class <- case_when(
   str_detect(df$gene_raw, "AgSp2") ~ df$gene_raw,
   TRUE ~ "other"
 )
+
 trinity <- str_detect(df$name, "TRINITY") #trinity seqs are identified by their original folder
 df$gene_class[trinity] <- df$gene_family[trinity]
 

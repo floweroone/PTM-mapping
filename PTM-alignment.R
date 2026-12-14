@@ -1,9 +1,3 @@
-install.packages("BiocManager")
-install.packages("rlang")
-BiocManager::install("Biostrings")
-BiocManager::install("msa")
-install.packages("dplyr")
-
 # Load libraries
 library(Biostrings)
 library(msa)
@@ -11,14 +5,25 @@ library(dplyr)
 
 #Finalized automation
 
-# ---- 1. Parse a single alignment file into a tidy per-residue table ----
+# ==============================================================
+# 0. Choose gene family — run the whole script once per family
+# ==============================================================
+fam <- "AgSp1"
+# fam <- "AgSp2"   # change this depending on what Hallie names the AgSp2 folder
+
+aln_folder <- file.path("aligned-fasta-files", fam)
+
+# ==============================================================
+# 1. Parse a single alignment file into a tidy per-residue table
+# ==============================================================
 process_alignment <- function(alignment_file) {
   
   aa_aln <- Biostrings::readAAStringSet(alignment_file)
   
   seq_names <- names(aa_aln)
   is_num <- grepl("^\\d+$", seq_names)
-  seq_names[is_num] <- paste0("Aa_AgSp1_rm1_", seq_names[is_num])
+  species <- sub("_.*", "", basename(alignment_file))
+  seq_names[is_num] <- paste0(species, "_", fam, "_rm1_", seq_names[is_num])
   names(aa_aln) <- seq_names
   
   # Strip annotation tags like [BR1], [NA2] (which were found earlier) and replace ? with X
@@ -61,10 +66,13 @@ process_alignment <- function(alignment_file) {
   )
 }
 
-# ---- 2. Normalize gene names into a clean join key ----
+# =================================================================
+# 2. Normalize gene names into a clean join key 
 # THIS MUST BE DEFINED BEFORE build_master_from_folder() IS CALLED.
+# =================================================================
+
 strip_to_agsp <- function(x) {
-  # Normalize: insert missing underscore before Cfrag/Nfrag (e.g. "AgSp1.1Cfrag" -> "AgSp1.1_Cfrag")
+  # insert missing underscore before Cfrag/Nfrag
   #this also presented issues in the first run, and can be added to if there are other labels that cause issues
   x <- gsub("([0-9])(Cfrag|Nfrag|frag)", "\\1_\\2", x, perl = TRUE)
   
@@ -97,15 +105,19 @@ strip_to_agsp <- function(x) {
         return(paste(segs[1:i], collapse = "_"))
       }
     }
-    s
+    s   # no rule matched: keep the name as-is
   }
   
   result <- vapply(x, strip_one, character(1), USE.NAMES = FALSE)
   result
 }
 
-# ---- 3. Build master table across a whole folder of alignment files ----
-build_master_from_folder <- function(folder = "aligned-fasta-files",
+# ==============================================================
+# 3. Build master table across a whole folder of alignment files 
+# ==============================================================
+
+build_master_from_folder <- function(family  = "AgSp1",
+                                     folder  = paste0("aligned-", family, "-fasta-files"),
                                      pattern = "\\.fasta$") {
   
   files <- list.files(folder, pattern = pattern, full.names = TRUE)
@@ -149,13 +161,15 @@ build_master_from_folder <- function(folder = "aligned-fasta-files",
   return(list(alignments = alignments, master_map = master_map))
 }
 
-# ---- 4. Run the alignment pipeline ----
-results <- build_master_from_folder(
-  folder = "aligned-fasta-files",
-  pattern = "\\.fasta$"
-)
+# =============================
+# 4. Run the alignment pipeline 
+# =============================
+
+results <- build_master_from_folder(family = fam, folder = aln_folder)
 master_map <- results$master_map
-write.csv(master_map, "aligned-fasta-files/MASTER_alignment_map.csv", row.names = FALSE)
+write.csv(master_map,
+          file.path(aln_folder, paste0(fam, "_MASTER_alignment_map.csv")),
+          row.names = FALSE)
 
 master_map_residues <- master_map %>%
   filter(!is.na(MasterID))
@@ -177,7 +191,10 @@ TMT_quantified <- list.files("TMT_quantified_raw", pattern = "\\.txt$", full.nam
   bind_rows()
 View(TMT_quantified)
 
-# ---- 6. Build JoinKey on TMT side and check match quality ----
+# ====================================================
+# 6. Build JoinKey on TMT side and check match quality 
+# ====================================================
+
 TMT_quantified$JoinKey <- strip_to_agsp(TMT_quantified$Gene)
 
 message("Matching genes: ", length(intersect(unique(TMT_quantified$JoinKey), unique(master_map$JoinKey))))
@@ -185,7 +202,10 @@ message("Matching genes: ", length(intersect(unique(TMT_quantified$JoinKey), uni
 setdiff(unique(TMT_quantified$JoinKey), unique(master_map$JoinKey))
 setdiff(unique(master_map$JoinKey), unique(TMT_quantified$JoinKey))
 
-# ---- 7. Join TMT data onto the alignment map ----
+# =======================================
+# 7. Join TMT data onto the alignment map
+# =======================================
+
 TMT_quantified_joined <- master_map %>%
   left_join(
     TMT_quantified,
@@ -199,11 +219,14 @@ TMT_quantified_joined_reduced <- TMT_quantified_joined %>%
   filter(!is.na(source_file))
 View(TMT_quantified_joined_reduced)
 
-write.csv(TMT_quantified_joined_reduced, 
-          "TMT_quantified_raw/TMT_quantified_joined_reduced.csv", 
+write.csv(TMT_quantified_joined_reduced,
+          file.path("TMT_quantified_raw", paste0(fam, "_TMT_quantified_joined_reduced.csv")),
           row.names = FALSE)
 
-# ---- 8. QC checks ----
+# ==================
+# 8. Quality Control 
+# ==================
+
 unmatched <- TMT_quantified %>%
   anti_join(master_map_residues, by = c("JoinKey" = "JoinKey", "Number" = "MasterID", "Amino Acid" = "Residue"))
 nrow(unmatched)
@@ -220,4 +243,6 @@ letter_mismatches_clean <- letter_mismatches %>%
   arrange(Gene, MasterID)
 
 View(letter_mismatches_clean)
-write.csv(letter_mismatches_clean, "letter_mismatches_clean.csv", row.names = FALSE)
+write.csv(letter_mismatches_clean,
+          paste0(fam, "_letter_mismatches_clean.csv"),
+          row.names = FALSE)
