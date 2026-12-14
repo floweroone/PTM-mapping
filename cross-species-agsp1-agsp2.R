@@ -243,13 +243,13 @@ order_by_similarity <- function(aln_set, group_label = NULL) {
     }
   }
   
-  # Flag/report any zero-overlap pairs found
-  if (length(no_overlap_pairs) > 0) {
-    label_txt <- if (!is.null(group_label)) paste0(" [group: ", group_label, "]") else ""
-    message("WARNING: ", length(no_overlap_pairs), 
-            " sequence pair(s) with ZERO overlapping positions", label_txt, ":")
-    for (pr in no_overlap_pairs) message("    ", pr)
-  }
+  # Flag/report any zero-overlap pairs found use first time only
+ # if (length(no_overlap_pairs) > 0) {
+#    label_txt <- if (!is.null(group_label)) paste0(" [group: ", group_label, "]") else ""
+#    message("WARNING: ", length(no_overlap_pairs), 
+#            " sequence pair(s) with ZERO overlapping positions", label_txt, ":")
+#    for (pr in no_overlap_pairs) message("    ", pr)
+#  }
   
   d <- as.dist(dist_mat)
   hc <- hclust(d, method = "average")
