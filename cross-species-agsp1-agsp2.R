@@ -315,6 +315,12 @@ for (g in names(split_seqs)) {
 # 8. PRETTY PRINT (OPTIONAL)
 # =========================
 #this code block is not needed for jalview but calls back to the original cross species alignment
+fam <- "AgSp1"   # family to render; change to "AgSp2" once that folder is added
+
+pp_dir <- file.path("cross-species-alignments-pdf", fam)
+
+pp_dir <- file.path("cross-species-alignments-pdf", fam)
+dir.create(pp_dir, recursive = TRUE, showWarnings = FALSE)
 
 rds_files <- list.files("cross_species_alignments",
                         pattern = "\\.rds$",
@@ -324,29 +330,33 @@ rds_files <- list.files("cross_species_alignments",
 MAX_SEQS_FOR_PRETTYPRINT <- 200
 
 skipped_groups <- data.frame(
-  file = character(0),
+  file        = character(0),
   n_sequences = integer(0),
+  reason      = character(0),
   stringsAsFactors = FALSE
 )
 
 for (f in rds_files) {
   
-  aln <- readRDS(f)
-  n_seqs <- length(aln@unmasked)
-  
-  if (n_seqs > MAX_SEQS_FOR_PRETTYPRINT) {
-    message("Skipping ", basename(f), " — ", n_seqs, 
-            " sequences (over limit of ", MAX_SEQS_FOR_PRETTYPRINT, "), use Jalview")
-    skipped_groups <- rbind(skipped_groups, 
-                            data.frame(file = basename(f), n_sequences = n_seqs))
-    next
-  }
-  
+  aln       <- readRDS(f)
   aln_set   <- as(aln, "AAStringSet")
   seq_names <- names(aln_set)
   seq_df    <- df[match(seq_names, df$name), ]
   
+  # Only render alignments that belong to this run's family
+  if (!any(seq_df$gene_family == fam, na.rm = TRUE)) next
+  
   base_name <- tools::file_path_sans_ext(basename(f))
+  n_seqs    <- length(aln@unmasked)
+  
+  if (n_seqs > MAX_SEQS_FOR_PRETTYPRINT) {
+    message("Skipping ", basename(f), " — ", n_seqs,
+            " sequences (over limit of ", MAX_SEQS_FOR_PRETTYPRINT, "), use Jalview")
+    skipped_groups <- rbind(skipped_groups,
+                            data.frame(file = basename(f), n_sequences = n_seqs,
+                                       reason = "too large"))
+    next
+  }
   
   orderings <- list(
     phylo         = order_by_species_priority(seq_df, phylo_order),
@@ -360,35 +370,32 @@ for (f in rds_files) {
     aln_reordered <- aln
     aln_reordered@unmasked <- aln@unmasked[orderings[[ord_name]]]
     
+    pdf_name <- paste0(base_name, "_", ord_name, ".pdf")
+    old_wd   <- setwd(pp_dir)
     tryCatch({
       msaPrettyPrint(
         aln_reordered,
         output = "pdf",
-        file = file.path(
-          "msa_prettyprints_ordered",
-          paste0(base_name, "_", ord_name, ".pdf")
-        ),
-        showNames = "left",
-        showLogo = "none",
-        showConsensus = "none",
-        shadingMode = "similar",
-        askForOverwrite = FALSE
+        file = pdf_name,                      # file name only, no folder
+        showNames = "left", showLogo = "none", showConsensus = "none",
+        shadingMode = "similar", askForOverwrite = FALSE
       )
+      file.remove(sub("\\.pdf$", ".tex", pdf_name))   # delete this line to keep the .tex
     }, error = function(e) {
       message("FAILED to render ", base_name, "_", ord_name, ": ", conditionMessage(e))
       skipped_groups <<- rbind(skipped_groups,
-                               data.frame(file = paste0(base_name, "_", ord_name),
-                                          n_sequences = n_seqs))
-    })
+                               data.frame(file = pdf_name, n_sequences = n_seqs,
+                                          reason = conditionMessage(e)))
+    }, finally = setwd(old_wd))
   }
 }
 
 # Report everything that got skipped or failed
-cat("\n===== SKIPPED / FAILED GROUPS =====\n")
+cat("\n===== SKIPPED / FAILED GROUPS (", fam, ") =====\n")
 if (nrow(skipped_groups) > 0) {
   print(skipped_groups)
 } else {
   cat("None — everything rendered successfully.\n")
 }
 
-write.csv(skipped_groups, "msa_prettyprints_ordered/skipped_groups_report.csv", row.names = FALSE)
+write.csv(skipped_groups, file.path(pp_dir, "skipped_groups_report.csv"), row.names = FALSE)
